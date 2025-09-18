@@ -5,7 +5,8 @@
 #include <iostream>
 #include <sensor_msgs/PointCloud2.h>
 
-void publishFcuInfo(ros::Publisher uav_pos_pub, UAVPose uav_pose) {
+void publishFcuInfo(ros::Publisher uav_pos_pub, UAVPose uav_pose,
+                    UAVState uav_state) {
   fcu_msg::FcuInfo fcu_msg;
 
   // 转换为 fcu_msg 消息
@@ -32,6 +33,12 @@ void publishFcuInfo(ros::Publisher uav_pos_pub, UAVPose uav_pose) {
   fcu_msg.pose.pitch_rate = uav_pose.pitch_rate;
   fcu_msg.pose.yaw_rate = uav_pose.yaw_rate;
 
+  // 状态信息
+  fcu_msg.status.armed = uav_state.armed;
+  fcu_msg.status.fly_mode = uav_state.fly_mode;
+  fcu_msg.status.landed = uav_state.landed;
+  fcu_msg.status.track_id = uav_state.track_id;
+
   uav_pos_pub.publish(fcu_msg);
 }
 
@@ -48,8 +55,8 @@ int main(int argc, char **argv) {
   while (ros::ok()) {
     bool cur_landing = uav->Landing();
     UAVPose uav_pose = uav->GetPose();
-    publishFcuInfo(uav_pos_pub, uav_pose);
-    ros::spinOnce();
+    UAVState uav_state = uav->GetState();
+    publishFcuInfo(uav_pos_pub, uav_pose, uav_state);
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
 
